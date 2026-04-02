@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>交通事故现场图绘制系统</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部基础信息表单 -->
+        <header class="header">
+            <h1>道路交通事故现场图</h1>
+            <div class="basic-info">
+                <div class="info-row">
+                    <div class="info-item">
+                        <label>到达现场时间</label>
+                        <input type="datetime-local" id="arriveTime">
+                    </div>
+                    <div class="info-item">
+                        <label>天气</label>
+                        <select id="weather">
+                            <option value="">请选择</option>
+                            <option value="晴">晴</option>
+                            <option value="雨">雨</option>
+                            <option value="雪">雪</option>
+                            <option value="雾">雾</option>
+                            <option value="大风">大风</option>
+                            <option value="结冰">结冰</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-item full-width">
+                        <label>事故地点</label>
+                        <input type="text" id="location" value="长深高速公路A线3203公里500米" placeholder="请输入事故地点">
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-item">
+                        <label>路面性质</label>
+                        <select id="roadSurface">
+                            <option value="沥青">沥青</option>
+                            <option value="水泥">水泥</option>
+                        </select>
+                    </div>
+                    <div class="info-item">
+                        <label>上方向</label>
+                        <select id="direction">
+                            <option value="北">北 ↑</option>
+                            <option value="南">南</option>
+                            <option value="东">东</option>
+                            <option value="西">西</option>
+                            <option value="东北">东北</option>
+                            <option value="西北">西北</option>
+                            <option value="东南">东南</option>
+                            <option value="西南">西南</option>
+                        </select>
+                    </div>
+                    <button id="saveInfoBtn" class="btn btn-primary">保存信息</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 道路设置面板 -->
+        <div class="road-panel" id="roadPanel">
+            <div class="panel-header" onclick="toggleRoadPanel()">
+                <span>道路设置</span>
+                <span class="toggle-icon" id="roadPanelIcon">▼</span>
+            </div>
+            <div class="panel-content" id="roadPanelContent">
+                <div class="config-row">
+                    <label>车道数量</label>
+                    <div class="btn-group">
+                        <button class="lane-btn" data-lanes="2">2车道</button>
+                        <button class="lane-btn active" data-lanes="3">3车道</button>
+                        <button class="lane-btn" data-lanes="4">4车道</button>
+                    </div>
+                </div>
+                <div class="config-row">
+                    <label>车道宽度(m)</label>
+                    <input type="number" id="laneWidth" value="3.75" step="0.1" min="2" max="5">
+                </div>
+                <div class="config-row">
+                    <label>
+                        <input type="checkbox" id="emergencyEnabled"> 应急车道
+                    </label>
+                    <select id="emergencySides" disabled>
+                        <option value="right">单侧(右)</option>
+                        <option value="left">单侧(左)</option>
+                        <option value="both">双侧</option>
+                    </select>
+                    <input type="number" id="emergencyWidth" value="2.55" step="0.1" min="1" max="4" disabled>
+                    <span>m</span>
+                </div>
+                <div class="config-row">
+                    <label>
+                        <input type="checkbox" id="shoulderEnabled"> 路肩
+                    </label>
+                    <select id="shoulderSides" disabled>
+                        <option value="left">单侧(左)</option>
+                        <option value="right">单侧(右)</option>
+                        <option value="both">双侧</option>
+                    </select>
+                    <input type="number" id="shoulderWidth" value="0.5" step="0.1" min="0.5" max="3" disabled>
+                    <span>m</span>
+                </div>
+                <div class="config-row">
+                    <label>
+                        <input type="checkbox" id="guardrailEnabled"> 金属护栏
+                    </label>
+                    <select id="guardrailSides" disabled>
+                        <option value="right">单侧(右)</option>
+                        <option value="left">单侧(左)</option>
+                        <option value="both">双侧</option>
+                    </select>
+                    <span>间距</span>
+                    <input type="number" id="guardrailInterval" value="10" step="5" min="5" max="50" disabled>
+                    <span>m</span>
+                </div>
+                <div class="config-row">
+                    <label>
+                        <input type="checkbox" id="curveEnabled"> 弯道
+                    </label>
+                    <select id="curveDirection" disabled>
+                        <option value="left">向左弯</option>
+                        <option value="right">向右弯</option>
+                    </select>
+                    <span>角度</span>
+                    <input type="number" id="curveAngle" value="15" step="5" min="5" max="90" disabled>
+                    <span>°</span>
+                </div>
+                <button id="generateRoadBtn" class="btn btn-primary btn-block">生成道路</button>
+            </div>
+        </div>
+
+        <!-- 主画布区域 -->
+        <main class="canvas-container">
+            <div class="canvas-toolbar">
+                <button id="toggleGrid" class="tool-btn" title="显示/隐藏网格">
+                    <span>网格</span>
+                </button>
+                <button id="zoomIn" class="tool-btn" title="放大">
+                    <span>+</span>
+                </button>
+                <button id="zoomOut" class="tool-btn" title="缩小">
+                    <span>-</span>
+                </button>
+                <button id="resetView" class="tool-btn" title="重置视图">
+                    <span>重置</span>
+                </button>
+                <button id="addTextBtn" class="tool-btn" title="添加文字">
+                    <span>文字</span>
+                </button>
+                <button id="deleteBtn" class="tool-btn" title="删除选中">
+                    <span>删除</span>
+                </button>
+            </div>
+            <div class="canvas-wrapper" id="canvasWrapper">
+                <canvas id="mainCanvas"></canvas>
+            </div>
+        </main>
+
+        <!-- 图标库面板 -->
+        <div class="symbol-panel" id="symbolPanel">
+            <div class="panel-header" onclick="toggleSymbolPanel()">
+                <span>图形符号</span>
+                <span class="toggle-icon" id="symbolPanelIcon">▲</span>
+            </div>
+            <div class="panel-content" id="symbolPanelContent">
+                <div class="symbol-tabs">
+                    <button class="tab-btn active" data-category="vehicles">车辆</button>
+                    <button class="tab-btn" data-category="people">人员</button>
+                    <button class="tab-btn" data-category="traces">痕迹</button>
+                    <button class="tab-btn" data-category="facilities">设施</button>
+                </div>
+                <div class="symbol-grid" id="symbolGrid">
+                    <!-- 图标将通过JS动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 图标编辑菜单 -->
+        <div class="edit-menu" id="editMenu" style="display: none;">
+            <button onclick="scaleSymbol(1.2)">放大</button>
+            <button onclick="scaleSymbol(0.8)">缩小</button>
+            <button onclick="rotateSymbol(45)">旋转45°</button>
+            <button onclick="flipSymbol('x')">水平翻转</button>
+            <button onclick="flipSymbol('y')">垂直翻转</button>
+            <button onclick="bringToFront()">置顶</button>
+            <button onclick="sendToBack()">置底</button>
+            <button onclick="duplicateSymbol()">复制</button>
+            <button onclick="showTriangulation()">三角定位</button>
+            <button onclick="deleteMeasureLine()">删除标注线</button>
+            <button onclick="deleteSymbol()" class="danger">删除</button>
+        </div>
+
+        <!-- 事故说明区域 -->
+        <div class="description-panel">
+            <div class="desc-row">
+                <label>说明</label>
+                <div class="desc-underline-wrapper">
+                    <textarea id="description" rows="4" placeholder="请输入事故说明..."></textarea>
+                </div>
+                <button id="generateDescBtn" class="btn btn-small">自动生成</button>
+            </div>
+            <div class="draw-time">
+                <label>绘图时间</label>
+                <input type="datetime-local" id="drawTime">
+            </div>
+        </div>
+
+        <!-- 签名区域 -->
+        <div class="signature-panel">
+            <div class="signature-row">
+                <div class="signature-item">
+                    <label>勘察员签名</label>
+                    <div class="signature-box" id="investigatorSign" onclick="openSignature('investigator')">
+                        <span class="placeholder">点击签名</span>
+                    </div>
+                </div>
+                <div class="signature-item">
+                    <label>绘图人签名</label>
+                    <div class="signature-box" id="drawerSign" onclick="openSignature('drawer')">
+                        <span class="placeholder">点击签名</span>
+                    </div>
+                </div>
+                <div class="signature-item">
+                    <label>当事人（或见证人）签名</label>
+                    <div class="signature-box" id="witnessSign" onclick="openSignature('witness')">
+                        <span class="placeholder">点击签名</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 签名弹窗 -->
+        <div class="modal" id="signatureModal" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <span>手写签名</span>
+                    <button onclick="closeSignature()" class="close-btn">&times;</button>
+                </div>
+                <div class="signature-tools">
+                    <label>笔迹粗细</label>
+                    <input type="range" id="brushSize" min="1" max="10" value="2">
+                    <button onclick="clearSignature()" class="btn btn-small">清除</button>
+                </div>
+                <canvas id="signatureCanvas"></canvas>
+                <div class="modal-actions">
+                    <button onclick="closeSignature()" class="btn">取消</button>
+                    <button onclick="confirmSignature()" class="btn btn-primary">确认</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 草稿列表模态框 -->
+        <div class="modal" id="draftListModal" style="display: none;">
+            <div class="modal-content" style="max-width: 500px; max-height: 500px;">
+                <div class="modal-header">
+                    <span>选择草稿</span>
+                    <button onclick="closeDraftList()" class="close-btn">&times;</button>
+                </div>
+                <div style="padding: 15px; max-height: 350px; overflow-y: auto;">
+                    <div id="draftListContainer" style="display: flex; flex-direction: column; gap: 10px;">
+                        <!-- 草稿列表项将在这里动态生成 -->
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button onclick="closeDraftList()" class="btn">取消</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="action-bar">
+            <button id="saveDraftBtn" class="btn">保存草稿</button>
+            <button id="loadDraftBtn" class="btn">加载草稿</button>
+            <button id="measureBtn" class="btn">生成标尺</button>
+            <button id="exportBtn" class="btn btn-primary">导出图片</button>
+        </div>
+        <!-- 基准线选择弹窗 -->
+        <div class="modal" id="baselineModal" style="display: none;">
+            <div class="modal-content" style="max-width: 400px;">
+                <div class="modal-header">
+                    <span>第1步：选择基准线</span>
+                    <button onclick="cancelMeasurement()" class="close-btn">&times;</button>
+                </div>
+                <div style="padding: 15px;">
+                    <p style="margin-bottom: 10px; font-size: 13px; color: #666;">基准线用于测量各元素的垂直距离</p>
+                    <select id="baselineSelect" style="width: 100%; padding: 8px; margin-bottom: 15px; border: 1px solid #000;">
+                        <option value="auto">应急车道左侧线（默认）</option>
+                        <option value="lane_right">最右车道右边线</option>
+                        <option value="lane_left">最左车道左边线</option>
+                    </select>
+                    <div class="modal-actions">
+                        <button onclick="cancelMeasurement()" class="btn">取消</button>
+                        <button onclick="confirmBaseline()" class="btn btn-primary">下一步</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 三角定位弹窗 -->
+        <div class="modal" id="triangleModal" style="display: none;">
+            <div class="modal-content" style="max-width: 400px;">
+                <div class="modal-header">
+                    <span>三角定位</span>
+                    <button onclick="closeTriangle()" class="close-btn">&times;</button>
+                </div>
+                <div style="padding: 15px;">
+                    <div class="config-row">
+                        <label>到基准线距离(cm)</label>
+                        <input type="number" id="triDistBaseline" style="width: 100px; padding: 4px; border: 1px solid #999;">
+                    </div>
+                    <div class="config-row">
+                        <label>到基准点距离(cm)</label>
+                        <input type="number" id="triDistOrigin" style="width: 100px; padding: 4px; border: 1px solid #999;">
+                    </div>
+                    <div class="config-row">
+                        <label>第三边(自动)</label>
+                        <span id="triThirdSide" style="font-weight: bold;">--</span> cm
+                    </div>
+                    <div class="modal-actions">
+                        <button onclick="closeTriangle()" class="btn">取消</button>
+                        <button onclick="doTriangulate('label')" class="btn">仅标注</button>
+                        <button onclick="doTriangulate('move')" class="btn btn-primary">定位并标注</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 测距提示条 -->
+        <div class="measure-hint" id="measureHint" style="display: none;"></div>
+    </div>
+
+    <!-- 引入脚本 -->
+    <script src="libs/fabric.min.js"></script>
+    <script src="js/constants.js"></script>
+    <script src="js/symbolData.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/canvas.js"></script>
+    <script src="js/roadGenerator.js"></script>
+    <script src="js/symbolManager.js"></script>
+    <script src="js/measurement.js"></script>
+    <script src="js/signature.js"></script>
+    <script src="js/exporter.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
